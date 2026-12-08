@@ -169,6 +169,7 @@ static char *get_string (char *cmd);
 static curl_off_t free_space (void);
 static gboolean save_access_key (char *url);
 static void entitle (char *buffer);
+static void xdg_open (const char *target);
 static void start_curl_download (char *url, char *file, void (*end_fn)(tf_status success), char *auth_key);
 static gboolean curl_poll (gpointer data);
 static void finish_curl_download (void);
@@ -348,6 +349,14 @@ static void entitle (char *buffer)
         *ptr -= ('a' - 'A');
         if (*(ptr + 4) == 0) return;
     }
+}
+
+/* xdg_open - spawns a process to open a file or URL */
+
+static void xdg_open (const char *target)
+{
+    char *args[] = {"/usr/bin/xdg-open", (char *) target, NULL};
+    g_spawn_async (NULL, args, NULL, G_SPAWN_DEFAULT, NULL, NULL, NULL, NULL);
 }
 
 /*----------------------------------------------------------------------------*/
@@ -659,11 +668,7 @@ static void pdf_selected (void)
 
 static void open_pdf (char *path)
 {
-    if (fork () == 0)
-    {
-        execl ("/usr/bin/xdg-open", "xdg-open", path, NULL);
-        exit (0);
-    }
+    xdg_open (path);
 }
 
 /* pdf_download_done - called on completed curl PDF download */
@@ -1282,25 +1287,18 @@ static gint pub_sort (GtkTreeModel *model, GtkTreeIter *a, GtkTreeIter *b, gpoin
 
 static void web_link (GtkButton* btn, gpointer ptr)
 {
-    if (fork () == 0)
+    switch (gtk_notebook_get_current_page (GTK_NOTEBOOK (items_nb)))
     {
-        switch (gtk_notebook_get_current_page (GTK_NOTEBOOK (items_nb)))
-        {
-            case 0 :    execl ("/usr/bin/xdg-open", "xdg-open", MAGPI_URL, NULL);
-                        exit (0);
-            case 1 :    execl ("/usr/bin/xdg-open", "xdg-open", BOOKS_URL, NULL);
-                        exit (0);
-        }
+        case 0 :    xdg_open (MAGPI_URL);
+                    break;
+        case 1 :    xdg_open (BOOKS_URL);
+                    break;
     }
 }
 
 static void contribute (GtkButton* btn, gpointer ptr)
 {
-    if (fork () == 0)
-    {
-        execl ("/usr/bin/xdg-open", "xdg-open", SUBSCRIBE_URL, NULL);
-        exit (0);
-    }
+    xdg_open (SUBSCRIBE_URL);
 }
 
 static void close_prog (GtkButton* btn, gpointer ptr)
@@ -1354,9 +1352,6 @@ int main (int argc, char *argv[])
     symlink_user_guide ();
 
     curl_global_init (CURL_GLOBAL_ALL);
-
-    // terminate zombies automatically
-    signal (SIGCHLD, SIG_IGN);
 
     // check for URL to handle
     if (argc > 1) save_access_key (argv[1]);

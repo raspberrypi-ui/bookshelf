@@ -1,3 +1,9 @@
+rp-bookshelf (1.11) trixie; urgency=medium
+
+  ! Better method for preventing zombie processes
+
+ -- Simon Long <simon@raspberrypi.com>  Tue, 08 Dec 2026 14:40:46 +0000
+
 rp-bookshelf (1.10) trixie; urgency=medium
 
   * Add Polish translation
